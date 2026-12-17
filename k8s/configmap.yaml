@@ -1,0 +1,10 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gde-dengi-config
+data:
+  PORT: "4000"
+  NODE_ENV: "production"
+  JWT_EXPIRES_IN: "7d"
+  CORS_ORIGIN: "*"
+  DATABASE_URL: "file:/app/prisma/dev.db"

@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Где мои деньги · API-консоль ЛР06</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #0e9f6e;
+      --brand-dark: #047857;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #d1fae5 0, transparent 42%), var(--bg);
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px 28px;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .brand { display: flex; align-items: baseline; gap: 12px; }
+    .brand strong { font-size: 22px; letter-spacing: 0.01em; }
+    .brand span { color: #94a3b8; font-size: 14px; }
+    .server {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #6ee7b7;
+      border: 1px solid #334155;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      gap: 22px;
+      padding: 22px 28px 32px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    .panel + .panel { margin-top: 18px; }
+    .panel h2 {
+      margin: 0;
+      padding: 14px 18px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      background: #f8fafc;
+    }
+    .panel .body { padding: 16px 18px 18px; }
+    label { display: block; margin: 0 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font: inherit;
+      font-size: 13px;
+      margin-bottom: 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, select:focus { outline: 2px solid #bfdbfe; border-color: var(--accent); }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #1e293b;
+      transition: transform 0.06s ease, filter 0.12s ease;
+    }
+    button:hover { filter: brightness(0.96); }
+    button:active { transform: translateY(1px); }
+    button.primary { background: var(--brand); color: #fff; }
+    button.blue { background: var(--accent); color: #fff; }
+    button.ghost { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    button.warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    button.danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .hint { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+    .hint code { background: #f1f5f9; padding: 1px 5px; border-radius: 5px; }
+    .token-box {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 11px;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px dashed #99f6e4;
+      border-radius: 9px;
+      padding: 9px 10px;
+      min-height: 48px;
+      word-break: break-all;
+      margin-bottom: 10px;
+    }
+    .stack { display: grid; gap: 8px; }
+    .divider { height: 1px; background: var(--line); margin: 14px 0; }
+    .log { display: flex; flex-direction: column; min-height: 690px; }
+    .log-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--line); background: #f8fafc;
+    }
+    .log-head h2 { margin: 0; padding: 0; border: 0; background: none; }
+    #entries { padding: 16px 18px 20px; display: grid; gap: 12px; align-content: start; }
+    .empty {
+      color: var(--muted); font-size: 14px; text-align: center;
+      padding: 90px 20px; border: 2px dashed #cbd5e1; border-radius: 12px;
+      background: #fff;
+    }
+    .entry {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      animation: pop 0.18s ease;
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .entry-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid var(--line);
+      font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px;
+    }
+    .method { font-weight: 700; color: #334155; }
+    .path { color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status {
+      margin-left: auto; padding: 3px 9px; border-radius: 999px;
+      font-weight: 700; font-size: 11px; letter-spacing: 0.03em;
+    }
+    .status.ok { background: #dcfce7; color: #166534; }
+    .status.client { background: #fef3c7; color: #92400e; }
+    .status.server { background: #fee2e2; color: #991b1b; }
+    .time { font-size: 11px; color: var(--muted); }
+    .request {
+      padding: 8px 14px; font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 11px; color: #7c3aed; background: #faf5ff; border-bottom: 1px solid #f3e8ff;
+      white-space: pre-wrap; word-break: break-all;
+    }
+    pre.response {
+      margin: 0; padding: 12px 14px; background: #0f172a; color: #d1fae5;
+      font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px;
+      line-height: 1.55; max-height: 300px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+    }
+    .scenario { display: grid; gap: 8px; }
+    .scenario button { text-align: left; }
+    .badge-a { color: #047857; }
+    .badge-b { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><strong>Где мои деньги</strong><span>API-консоль · ЛР06 · JWT + Prisma + SQLite</span></div>
+    <div class="server" id="serverLabel">http://localhost:4000</div>
+  </header>
+
+  <main>
+    <div>
+      <section class="panel">
+        <h2>Аутентификация</h2>
+        <div class="body">
+          <label for="email">Email</label>
+          <input id="email" value="demo@gde-dengi.local" autocomplete="off">
+          <div class="row">
+            <div>
+              <label for="name">Имя (для регистрации)</label>
+              <input id="name" value="Демо Пользователь" autocomplete="off">
+            </div>
+            <div>
+              <label for="password">Пароль</label>
+              <input id="password" type="text" value="demo12345" autocomplete="off">
+            </div>
+          </div>
+          <div class="row">
+            <button class="primary" id="login">Войти</button>
+            <button class="ghost" id="signup">Регистрация</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="ghost" id="me">Профиль /me</button>
+            <button class="ghost" id="fillA">Демо A</button>
+            <button class="ghost" id="fillB">Демо B</button>
+          </div>
+          <p class="hint">
+            Демо-аккаунты: <code>demo@gde-dengi.local / demo12345</code> и
+            <code>second@gde-dengi.local / second12345</code>.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Токены и данные</h2>
+        <div class="body">
+          <label for="active">Активный пользователь</label>
+          <select id="active">
+            <option value="A">Пользователь A · demo</option>
+            <option value="B">Пользователь B · second</option>
+          </select>
+          <div class="token-box" id="tokenBox">Токен не получен — выполните вход.</div>
+          <div class="stack">
+            <button class="blue" id="listTx">Список моих транзакций</button>
+            <div class="row">
+              <button class="ghost" id="listCategories">Категории</button>
+              <button class="ghost" id="listAccounts">Счета</button>
+            </div>
+            <button class="primary" id="createTx">Создать транзакцию</button>
+            <button class="danger" id="deleteLast">Удалить последнюю</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Проверки безопасности</h2>
+        <div class="body">
+          <div class="stack">
+            <button class="warn" id="noToken">GET без токена → 401</button>
+            <button class="warn" id="foreign">GET чужая транзакция → 404</button>
+          </div>
+          <label for="foreignId" style="margin-top:12px">ID транзакции пользователя A</label>
+          <input id="foreignId" placeholder="заполнится после списка A" autocomplete="off">
+          <div class="divider"></div>
+          <div class="scenario">
+            <button class="blue" id="scenarioIsolation">▶ Сценарий: изоляция данных (A и B)</button>
+            <button class="blue" id="scenarioCrud">▶ Сценарий: полный CRUD пользователя A</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel log">
+      <div class="log-head">
+        <h2>Журнал запросов и ответов</h2>
+        <button class="ghost" id="clear">Очистить</button>
+      </div>
+      <div id="entries">
+        <div class="empty" id="empty">Выполните вход или запустите готовый сценарий —<br>здесь появятся реальные HTTP-запросы и ответы API.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const apiBase = window.location.origin;
+    document.getElementById('serverLabel').textContent = apiBase;
+
+    const tokens = { A: null, B: null };
+    const lastTx = { A: null, B: null };
+
+    const $ = (id) => document.getElementById(id);
+    const entries = $('entries');
+
+    function activeUser() {
+      return $('active').value;
+    }
+
+    function tokenFor(user) {
+      return tokens[user];
+    }
+
+    function refreshTokenBox() {
+      const user = activeUser();
+      const token = tokens[user];
+      $('tokenBox').textContent = token
+        ? `Bearer ${token}`
+        : `Токен пользователя ${user} не получен — выполните вход.`;
+    }
+
+    function addEntry({ method, path, status, duration, requestBody, responseBody }) {
+      const emptyElement = document.getElementById('empty');
+      if (emptyElement) {
+        emptyElement.remove();
+      }
+      const entry = document.createElement('div');
+      entry.className = 'entry';
+
+      const statusClass = status >= 500 ? 'server' : status >= 400 ? 'client' : 'ok';
+      const requestLine = requestBody
+        ? `<div class="request">тело: ${escapeHtml(JSON.stringify(requestBody))}</div>`
+        : '';
+
+      entry.innerHTML = `
+        <div class="entry-head">
+          <span class="method">${method}</span>
+          <span class="path">${escapeHtml(path)}</span>
+          <span class="status ${statusClass}">${status}</span>
+          <span class="time">${duration} мс</span>
+        </div>
+        ${requestLine}
+        <pre class="response">${escapeHtml(responseBody)}</pre>
+      `;
+      entries.prepend(entry);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+    }
+
+    async function api(method, path, { body, token, user } = {}) {
+      const headers = {};
+      if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      const startedAt = performance.now();
+      const response = await fetch(apiBase + path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const duration = Math.round(performance.now() - startedAt);
+
+      let data = null;
+      const text = await response.text();
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = text;
+        }
+      }
+
+      addEntry({
+        method,
+        path,
+        status: response.status,
+        duration,
+        requestBody: body,
+        responseBody: data === null ? '(нет тела ответа)' : JSON.stringify(data, null, 2),
+      });
+
+      if (user && response.ok && data && data.token) {
+        tokens[user] = data.token;
+        refreshTokenBox();
+      }
+
+      return { status: response.status, data };
+    }
+
+    async function loginAs(user, email, password) {
+      const result = await api('POST', '/api/auth/login', {
+        body: { email, password },
+        user,
+      });
+      if (result.status === 200) {
+        $('active').value = user;
+        refreshTokenBox();
+      }
+      return result;
+    }
+
+    async function ensureLogin(user) {
+      if (tokens[user]) {
+        return tokens[user];
+      }
+      const creds = {
+        A: ['demo@gde-dengi.local', 'demo12345'],
+        B: ['second@gde-dengi.local', 'second12345'],
+      }[user];
+      const result = await loginAs(user, creds[0], creds[1]);
+      return result.data && result.data.token;
+    }
+
+    $('fillA').onclick = () => {
+      $('email').value = 'demo@gde-dengi.local';
+      $('name').value = 'Демо Пользователь';
+      $('password').value = 'demo12345';
+    };
+
+    $('fillB').onclick = () => {
+      $('email').value = 'second@gde-dengi.local';
+      $('name').value = 'Второй Пользователь';
+      $('password').value = 'second12345';
+    };
+
+    $('login').onclick = async () => {
+      const isB = $('email').value.includes('second');
+      await loginAs(isB ? 'B' : 'A', $('email').value, $('password').value);
+    };
+
+    $('signup').onclick = async () => {
+      const isB = $('email').value.includes('second');
+      const body = {
+        email: $('email').value,
+        name: $('name').value,
+        password: $('password').value,
+      };
+      await api('POST', '/api/auth/signup', { body, user: isB ? 'B' : 'A' });
+    };
+
+    $('me').onclick = async () => {
+      const user = activeUser();
+      const token = await ensureLogin(user);
+      if (token) {
+        await api('GET', '/api/auth/me', { token });
+      }
+    };
+
+    $('listTx').onclick = async () => {
+      const user = activeUser();
+      const token = await ensureLogin(user);
+      if (!token) return;
+      const result = await api('GET', '/api/transactions?limit=5', { token });
+      if (result.status === 200 && result.data.data.length > 0) {
+        lastTx[user] = result.data.data[0].id;
+        if (user === 'A') {
+          $('foreignId').value = result.data.data[0].id;
+        }
+      }
+    };
+
+    $('listCategories').onclick = async () => {
+      const token = await ensureLogin(activeUser());
+      if (token) {
+        await api('GET', '/api/categories', { token });
+      }
+    };
+
+    $('listAccounts').onclick = async () => {
+      const token = await ensureLogin(activeUser());
+      if (token) {
+        await api('GET', '/api/accounts', { token });
+      }
+    };
+
+    $('createTx').onclick = async () => {
+      const user = activeUser();
+      const token = await ensureLogin(user);
+      if (!token) return;
+
+      const catalog = await api('GET', '/api/categories', { token });
+      const accounts = await api('GET', '/api/accounts', { token });
+      const category = catalog.data && catalog.data.data[0];
+      const account = accounts.data && accounts.data.data[0];
+      if (!category || !account) {
+        return;
+      }
+
+      const body = {
+        title: `Покупка из консоли ${user}`,
+        note: 'Создано через API-консоль',
+        type: 'expense',
+        amount: 19.99,
+        date: new Date().toISOString(),
+        categoryId: category.id,
+        accountId: account.id,
+      };
+      const created = await api('POST', '/api/transactions', { body, token });
+      if (created.status === 201) {
+        lastTx[user] = created.data.data.id;
+      }
+    };
+
+    $('deleteLast').onclick = async () => {
+      const user = activeUser();
+      const token = await ensureLogin(user);
+      if (!token) return;
+      let id = lastTx[user];
+      if (!id) {
+        const list = await api('GET', '/api/transactions?limit=1', { token });
+        id = list.data && list.data.data[0] && list.data.data[0].id;
+      }
+      if (!id) return;
+      await api('DELETE', `/api/transactions/${id}`, { token });
+      lastTx[user] = null;
+    };
+
+    $('noToken').onclick = async () => {
+      await api('GET', '/api/transactions');
+    };
+
+    $('foreign').onclick = async () => {
+      const tokenB = await ensureLogin('B');
+      const id = $('foreignId').value.trim();
+      if (!tokenB || !id) {
+        return;
+      }
+      await api('GET', `/api/transactions/${id}`, { token: tokenB });
+    };
+
+    $('scenarioIsolation').onclick = async () => {
+      tokens.A = null;
+      tokens.B = null;
+      refreshTokenBox();
+
+      await loginAs('A', 'demo@gde-dengi.local', 'demo12345');
+      const categories = await api('GET', '/api/categories', { token: tokens.A });
+      const accounts = await api('GET', '/api/accounts', { token: tokens.A });
+      const created = await api('POST', '/api/transactions', {
+        body: {
+          title: 'Секретная покупка A',
+          note: 'Пользователь B не должен её видеть',
+          type: 'expense',
+          amount: 77.7,
+          date: new Date().toISOString(),
+          categoryId: categories.data.data[0].id,
+          accountId: accounts.data.data[0].id,
+        },
+        token: tokens.A,
+      });
+      const createdId = created.data && created.data.data && created.data.data.id;
+      lastTx.A = createdId;
+      $('foreignId').value = createdId;
+
+      await loginAs('B', 'second@gde-dengi.local', 'second12345');
+      await api('GET', '/api/transactions?limit=5', { token: tokens.B });
+      await api('GET', `/api/transactions/${createdId}`, { token: tokens.B });
+    };
+
+    $('scenarioCrud').onclick = async () => {
+      const token = await ensureLogin('A');
+      if (!token) return;
+      const categories = await api('GET', '/api/categories', { token });
+      const accounts = await api('GET', '/api/accounts', { token });
+      const body = {
+        title: 'Проверка CRUD из консоли',
+        note: 'POST → PATCH → DELETE',
+        type: 'expense',
+        amount: 123.45,
+        date: new Date().toISOString(),
+        categoryId: categories.data.data[0].id,
+        accountId: accounts.data.data[0].id,
+      };
+      const created = await api('POST', '/api/transactions', { body, token });
+      const id = created.data && created.data.data && created.data.data.id;
+      if (!id) return;
+      await api('PATCH', `/api/transactions/${id}`, {
+        body: { amount: 100, note: 'Сумма обновлена через PATCH' },
+        token,
+      });
+      await api('GET', `/api/transactions/${id}`, { token });
+      await api('DELETE', `/api/transactions/${id}`, { token });
+    };
+
+    $('active').onchange = refreshTokenBox;
+
+    $('clear').onclick = () => {
+      entries.innerHTML = '<div class="empty" id="empty">Журнал очищен. Выполните запрос, чтобы увидеть ответ.</div>';
+    };
+
+    refreshTokenBox();
+  </script>
+</body>
+</html>

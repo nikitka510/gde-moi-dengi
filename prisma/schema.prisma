@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  name         String
+  bank         String?
+  currency     String        @default("BYN")
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+
+  @@index([ownerId])
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  name         String
+  icon         String?
+  color        String?
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+  createdAt    DateTime      @default(now())
+
+  @@index([ownerId])
+}
+
+model Transaction {
+  id         String   @id @default(cuid())
+  title      String
+  note       String?
+  type       String
+  amount     Float
+  currency   String   @default("BYN")
+  date       DateTime
+  ownerId    String
+  categoryId String
+  accountId  String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id])
+  account    Account  @relation(fields: [accountId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([ownerId, date])
+  @@index([ownerId, categoryId])
+}
+
+
+model Budget {
+  id         String   @id @default(cuid())
+  name       String
+  limit      Float
+  period     String   @default("month") // month
+  month      Int      // 1-12
+  year       Int
+  ownerId    String
+  categoryId String?
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([ownerId])
+  @@index([ownerId, year, month])
+}

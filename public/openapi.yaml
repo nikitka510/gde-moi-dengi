@@ -1,0 +1,301 @@
+﻿openapi: 3.0.3
+info:
+  title: Где мои деньги API
+  version: 1.1.0
+  description: |
+    REST API курсового проекта «Где мои деньги» (вариант 05).
+    Авторизация: JWT Bearer token.
+servers:
+  - url: http://localhost:4000
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, example: demo@gde-dengi.local }
+        password: { type: string, example: demo12345 }
+    SignupRequest:
+      type: object
+      required: [email, name, password]
+      properties:
+        email: { type: string }
+        name: { type: string }
+        password: { type: string }
+    Transaction:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        note: { type: string }
+        type: { type: string, enum: [income, expense] }
+        amount: { type: number }
+        currency: { type: string, enum: [BYN, USD, EUR, RUB] }
+        date: { type: string, format: date-time }
+        categoryId: { type: string }
+        accountId: { type: string }
+    TransactionInput:
+      type: object
+      required: [title, type, amount, date, categoryId, accountId]
+      properties:
+        title: { type: string }
+        note: { type: string }
+        type: { type: string, enum: [income, expense] }
+        amount: { type: number }
+        currency: { type: string, enum: [BYN, USD, EUR, RUB], default: BYN }
+        date: { type: string, format: date-time }
+        categoryId: { type: string }
+        accountId: { type: string }
+    BudgetInput:
+      type: object
+      required: [name, limit, month, year]
+      properties:
+        name: { type: string }
+        limit: { type: number }
+        period: { type: string, example: month }
+        month: { type: integer, minimum: 1, maximum: 12 }
+        year: { type: integer }
+        categoryId: { type: string, nullable: true }
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200': { description: OK }
+  /api/auth/signup:
+    post:
+      summary: Регистрация
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignupRequest' }
+      responses:
+        '201': { description: Создан пользователь и возвращён JWT }
+        '409': { description: Email уже занят }
+  /api/auth/login:
+    post:
+      summary: Вход
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { description: JWT и профиль }
+        '401': { description: Неверные учётные данные }
+  /api/auth/me:
+    get:
+      summary: Текущий пользователь
+      responses:
+        '200': { description: Профиль }
+        '401': { description: Не авторизован }
+  /api/accounts:
+    get:
+      summary: Список счетов
+      responses: { '200': { description: OK } }
+    post:
+      summary: Создать счёт
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                bank: { type: string }
+                currency: { type: string, enum: [BYN, USD, EUR, RUB], default: BYN }
+      responses: { '201': { description: Создано } }
+  /api/accounts/{id}:
+    delete:
+      summary: Удалить счёт
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Удалено }
+        '404': { description: Не найдено }
+  /api/categories:
+    get:
+      summary: Список категорий
+      responses: { '200': { description: OK } }
+    post:
+      summary: Создать категорию
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                icon: { type: string }
+                color: { type: string }
+      responses: { '201': { description: Создано } }
+  /api/categories/{id}:
+    delete:
+      summary: Удалить категорию
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Удалено }
+        '404': { description: Не найдено }
+  /api/transactions:
+    get:
+      summary: Список транзакций
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: type
+          schema: { type: string, enum: [income, expense] }
+        - in: query
+          name: categoryId
+          schema: { type: string }
+        - in: query
+          name: accountId
+          schema: { type: string }
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [date, amount, title] }
+        - in: query
+          name: order
+          schema: { type: string, enum: [asc, desc] }
+      responses: { '200': { description: OK } }
+    post:
+      summary: Создать транзакцию
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransactionInput' }
+      responses:
+        '201': { description: Создано }
+        '422': { description: Ошибка валидации }
+  /api/transactions/{id}:
+    get:
+      summary: Получить транзакцию
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '404': { description: Не найдено }
+    patch:
+      summary: Частично обновить транзакцию
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransactionInput' }
+      responses: { '200': { description: OK } }
+    put:
+      summary: Полностью обновить транзакцию
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransactionInput' }
+      responses: { '200': { description: OK } }
+    delete:
+      summary: Удалить транзакцию
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Удалено }
+        '404': { description: Не найдено }
+  /api/budgets:
+    get:
+      summary: Список бюджетов (план-факт)
+      parameters:
+        - in: query
+          name: month
+          schema: { type: integer }
+        - in: query
+          name: year
+          schema: { type: integer }
+      responses: { '200': { description: OK } }
+    post:
+      summary: Создать бюджет
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BudgetInput' }
+      responses: { '201': { description: Создано } }
+  /api/budgets/{id}:
+    delete:
+      summary: Удалить бюджет
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Удалено }
+  /api/reports/summary:
+    get:
+      summary: Сводный отчёт (в BYN)
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+      responses: { '200': { description: OK } }

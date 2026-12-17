@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Таблица User — хеши паролей (ЛР06)</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    p.sub { margin: 0 0 24px; color: #475569; }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      text-align: left;
+      padding: 14px 16px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    tbody td { padding: 14px 16px; border-top: 1px solid #e2e8f0; vertical-align: top; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+    .hash { color: #b91c1c; max-width: 360px; word-break: break-all; }
+    .num { text-align: center; font-weight: 600; }
+    .nowrap { white-space: nowrap; }
+    .note {
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-left: 4px solid #0e9f6e;
+      background: #ecfdf5;
+      color: #065f46;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .meta { margin-top: 14px; color: #64748b; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>SQLite · таблица User</h1>
+  <p class="sub">Поле <b>passwordHash</b> содержит bcrypt-хеш: открытые пароли в базе не хранятся.</p>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>id</th>
+          <th>email</th>
+          <th>name</th>
+          <th>passwordHash</th>
+          <th>txn</th>
+          <th>cat</th>
+          <th>acc</th>
+          <th>createdAt</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+      <tr>
+        <td class="mono">cmxhj21w70000ui5ktii1o07r</td>
+        <td>demo@gde-dengi.local</td>
+        <td>Демо Пользователь</td>
+        <td class="mono hash">$2a$10$HQv3rvp3cwgri63YqVCRluf4s9YY5794PVn.DR2aBTpuKFmWaYNkW</td>
+        <td class="num">24</td>
+        <td class="num">11</td>
+        <td class="num">3</td>
+        <td class="nowrap">10.12.2026, 15:22:40</td>
+      </tr>
+
+      <tr>
+        <td class="mono">cmxhj22700025ui5ka6jvc5sq</td>
+        <td>second@gde-dengi.local</td>
+        <td>Второй Пользователь</td>
+        <td class="mono hash">$2a$10$I/qmzD2APDa.JbMLP4YOueBV5xO2XS4NVUgDtfGpZw9lCxvGB7kDO</td>
+        <td class="num">4</td>
+        <td class="num">4</td>
+        <td class="num">2</td>
+        <td class="nowrap">10.12.2026, 15:22:41</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">Хеши начинаются с <span class="mono">$2a$10$</span> — это bcrypt с 10 раундами соли.</div>
+  <div class="meta">Снимок сформирован: 10.12.2026, 15:24:13 · пользователей: 2</div>
+</body>
+</html>

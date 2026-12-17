@@ -1,0 +1,6 @@
+﻿node_modules
+.git
+.env
+prisma/dev.db
+quality
+npm-debug.log
